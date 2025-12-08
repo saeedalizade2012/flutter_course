@@ -40,6 +40,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   late Future<CurrentCityDataModel> currentWeatherFuture;
   late StreamController<List<ForecastDaysModel>> streamForecastDays;
+  late StreamController<CurrentCityDataModel> streamCurrentDateModel;
 
 
   TextEditingController textEditingController = TextEditingController();
@@ -52,8 +53,9 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
 
     super.initState();
-    currentWeatherFuture = SendRequestCurrentWeather(city_name);
     streamForecastDays = StreamController<List<ForecastDaysModel>>();
+    streamCurrentDateModel = StreamController<CurrentCityDataModel>();
+    SendRequestCurrentWeather(city_name);
   }
   @override
   Widget build(BuildContext context) {
@@ -78,252 +80,248 @@ class _MyHomePageState extends State<MyHomePage> {
         ],
       ),
 
-      body: FutureBuilder<CurrentCityDataModel>(
+      body: StreamBuilder<CurrentCityDataModel>(
+          stream: streamCurrentDateModel.stream,
+          builder: (context,snapshot){
+        if(snapshot.data != null){
 
-        future: currentWeatherFuture,
-        builder: (context, snapshot){
-            if(snapshot.data != null){
+          CurrentCityDataModel? cityDataModel = snapshot.data;
+          sendRequest7DaysForecast(lat, lon);
 
-              CurrentCityDataModel? cityDataModel = snapshot.data;
-              sendRequest7DaysForecast(lat, lon);
+          final formatter = DateFormat.jm();
+          var sunrise = formatter.format(
+              DateTime.fromMillisecondsSinceEpoch(
+                cityDataModel?.sunrise * 1000,
+                isUtc: false,
+              ).toLocal()
+          );
 
-              final formatter = DateFormat.jm();
-              var sunrise = formatter.format(
-                  DateTime.fromMillisecondsSinceEpoch(
-                    cityDataModel?.sunrise * 1000,
-                    isUtc: false,
-                  ).toLocal()
-              );
+          var sunset = formatter.format(
+              DateTime.fromMicrosecondsSinceEpoch(
+                  cityDataModel?.sunset * 1000,
+                  isUtc: false
+              ).toLocal()
+          );
 
-              var sunset = formatter.format(
-                  DateTime.fromMicrosecondsSinceEpoch(
-                      cityDataModel?.sunset * 1000,
-                      isUtc: false
-                  ).toLocal()
-              );
-
-              return Container(
-                decoration: BoxDecoration(
-                    image: DecorationImage(
-                        fit: BoxFit.cover,
-                        image: AssetImage('images/bg.jpg')
-                    )
-                ),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 7,sigmaY: 7),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Row(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(right: 15),
-                                child: ElevatedButton(onPressed: (){
-                                  print(textEditingController.text);
-                                   setState(() {
-                                     currentWeatherFuture = SendRequestCurrentWeather(textEditingController.text);
-                                   });
-                                }, child: Text('Find')),
-                              ),
-                              Expanded(
-                                  child:TextField(
-                                    style: TextStyle(color: Colors.white),
-                                    controller:textEditingController,
-                                    decoration: InputDecoration(
-                                        hintText: 'Enter the city name',
-                                        hintStyle: TextStyle(color: Colors.white),
-                                        border: UnderlineInputBorder()
-                                    ),
-                                  )
+          return Container(
+            decoration: BoxDecoration(
+                image: DecorationImage(
+                    fit: BoxFit.cover,
+                    image: AssetImage('images/bg.jpg')
+                )
+            ),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 7,sigmaY: 7),
+              child: Center(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 15),
+                            child: ElevatedButton(onPressed: (){
+                              setState(() {
+                                SendRequestCurrentWeather(textEditingController.text);
+                              });
+                            }, child: Text('Find')),
+                          ),
+                          Expanded(
+                              child:TextField(
+                                style: TextStyle(color: Colors.white),
+                                controller:textEditingController,
+                                decoration: InputDecoration(
+                                    hintText: 'Enter the city name',
+                                    hintStyle: TextStyle(color: Colors.white),
+                                    border: UnderlineInputBorder()
+                                ),
                               )
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top:50),
-                          child: Text(
-                            cityDataModel!.cityname,
-                            style: const TextStyle(color: Colors.white, fontSize: 35),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 15),
-                          child: Text(cityDataModel.description, style: TextStyle(color: Colors.grey, fontSize: 20),),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 30),
-                          child: setIconForMain(cityDataModel),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 20),
-                          child: Text('${cityDataModel.temp}\u00B0', style: TextStyle(color: Colors.white, fontSize: 60)),
-                        ),
-                        Row(
-                          mainAxisAlignment: .center,
+                          )
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top:50),
+                      child: Text(
+                        cityDataModel!.cityname,
+                        style: const TextStyle(color: Colors.white, fontSize: 35),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 15),
+                      child: Text(cityDataModel.description, style: TextStyle(color: Colors.grey, fontSize: 20),),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 30),
+                      child: setIconForMain(cityDataModel),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20),
+                      child: Text('${cityDataModel.temp}\u00B0', style: TextStyle(color: Colors.white, fontSize: 60)),
+                    ),
+                    Row(
+                      mainAxisAlignment: .center,
+                      children: [
+                        Column(
                           children: [
-                            Column(
-                              children: [
-                                Text('max',style: TextStyle(color: Colors.grey[700],fontSize: 20)),
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Text('${cityDataModel.temp_max}\u00B0',style: TextStyle(color: Colors.white,fontSize: 20)),
-                                )
-                              ],
-                            ),
+                            Text('max',style: TextStyle(color: Colors.grey[700],fontSize: 20)),
                             Padding(
-                              padding: const EdgeInsets.only(left: 10,right: 10),
-                              child: Container(
-                                width: 1,
-                                height: 60,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            Column(
-                              children: [
-                                Text('min',style: TextStyle(color: Colors.grey[700],fontSize: 20)),
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Text('${cityDataModel.temp_min}\u00B0',style: TextStyle(color: Colors.white,fontSize: 20)),
-                                )
-                              ],
-                            ),
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Text('${cityDataModel.temp_max}\u00B0',style: TextStyle(color: Colors.white,fontSize: 20)),
+                            )
                           ],
                         ),
                         Padding(
-                          padding: const EdgeInsets.only(top: 10),
+                          padding: const EdgeInsets.only(left: 10,right: 10),
                           child: Container(
+                            width: 1,
+                            height: 60,
                             color: Colors.grey,
-                            height: 1,
-                            width: double.infinity,
                           ),
                         ),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 100,
-                          child: Center(
-                            child: StreamBuilder<List<ForecastDaysModel>>(
-                              stream: streamForecastDays.stream,
-                              builder: (context, snapshot){
-                                if(snapshot.data != null) {
-                                  List<ForecastDaysModel>? forecastDays = snapshot.data ;
-                                  return  ListView.builder(
-                                      shrinkWrap: true,
-                                      scrollDirection: Axis.horizontal,
-                                      itemCount: 40,
-                                      itemBuilder: (BuildContext context, int pos){
-                                        return listViewItems(forecastDays![pos]);
-                                      });
-                                }else{
-                                  return Center(
-                                    child: JumpingDotsProgressIndicator(
-                                      color: Colors.blue,
-                                      fontSize: 100,
-                                      dotSpacing: 2,
-                                    ),
-                                  );
-                                }
-                              },
+                        Column(
+                          children: [
+                            Text('min',style: TextStyle(color: Colors.grey[700],fontSize: 20)),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Text('${cityDataModel.temp_min}\u00B0',style: TextStyle(color: Colors.white,fontSize: 20)),
+                            )
+                          ],
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Container(
+                        color: Colors.grey,
+                        height: 1,
+                        width: double.infinity,
+                      ),
+                    ),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 100,
+                      child: Center(
+                        child: StreamBuilder<List<ForecastDaysModel>>(
+                          stream: streamForecastDays.stream,
+                          builder: (context, snapshot){
+                            if(snapshot.data != null) {
+                              List<ForecastDaysModel>? forecastDays = snapshot.data ;
+                              return  ListView.builder(
+                                  shrinkWrap: true,
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: 40,
+                                  itemBuilder: (BuildContext context, int pos){
+                                    return listViewItems(forecastDays![pos]);
+                                  });
+                            }else{
+                              return Center(
+                                child: JumpingDotsProgressIndicator(
+                                  color: Colors.blue,
+                                  fontSize: 100,
+                                  dotSpacing: 2,
+                                ),
+                              );
+                            }
+                          },
 
-                            ),
-                          ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Container(
-                            color: Colors.grey,
-                            height: 1,
-                            width: double.infinity,
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10,bottom: 10),
-                          child: Row(
-                            mainAxisAlignment: .center,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Container(
+                        color: Colors.grey,
+                        height: 1,
+                        width: double.infinity,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10,bottom: 10),
+                      child: Row(
+                        mainAxisAlignment: .center,
+                        children: [
+                          Column(
                             children: [
-                              Column(
-                                children: [
-                                  Text('wind Speed', style: TextStyle(color: Colors.grey, fontSize: 15),),
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: Text('${cityDataModel.wind_speed} m/s', style: TextStyle(color: Colors.white),),
-                                  ),
-                                ],
-                              ),
+                              Text('wind Speed', style: TextStyle(color: Colors.grey, fontSize: 15),),
                               Padding(
-                                padding: const EdgeInsets.only(left: 10,right: 10),
-                                child: Container(
-                                  width: 1,
-                                  height: 40,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              Column(
-                                children: [
-                                  Text('sunrise', style: TextStyle(color: Colors.grey, fontSize: 15),),
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: Text(sunrise, style: TextStyle(color: Colors.white),),
-                                  ),
-                                ],
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(left: 10,right: 10),
-                                child: Container(
-                                  width: 1,
-                                  height: 40,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              Column(
-                                children: [
-                                  Text('sunset', style: TextStyle(color: Colors.grey, fontSize: 15),),
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: Text(sunset, style: TextStyle(color: Colors.white),),
-                                  ),
-                                ],
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(left: 10,right: 10),
-                                child: Container(
-                                  width: 1,
-                                  height: 40,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              Column(
-                                children: [
-                                  Text('humidity', style: TextStyle(color: Colors.grey, fontSize: 15),),
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: Text('${cityDataModel.humidity}%', style: TextStyle(color: Colors.white),),
-                                  ),
-                                ],
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text('${cityDataModel.wind_speed} m/s', style: TextStyle(color: Colors.white),),
                               ),
                             ],
                           ),
-                        ),
-
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.only(left: 10,right: 10),
+                            child: Container(
+                              width: 1,
+                              height: 40,
+                              color: Colors.grey,
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Text('sunrise', style: TextStyle(color: Colors.grey, fontSize: 15),),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text(sunrise, style: TextStyle(color: Colors.white),),
+                              ),
+                            ],
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 10,right: 10),
+                            child: Container(
+                              width: 1,
+                              height: 40,
+                              color: Colors.grey,
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Text('sunset', style: TextStyle(color: Colors.grey, fontSize: 15),),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text(sunset, style: TextStyle(color: Colors.white),),
+                              ),
+                            ],
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 10,right: 10),
+                            child: Container(
+                              width: 1,
+                              height: 40,
+                              color: Colors.grey,
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Text('humidity', style: TextStyle(color: Colors.grey, fontSize: 15),),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text('${cityDataModel.humidity}%', style: TextStyle(color: Colors.white),),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-              );
-            }else{
-              return Center(
-                child: JumpingDotsProgressIndicator(
-                  color: Colors.blue,
-                  fontSize: 100,
-                  dotSpacing: 2,
 
+                  ],
                 ),
-              );
-            }
+              ),
+            ),
+          );
+        }else{
+          return Center(
+            child: JumpingDotsProgressIndicator(
+              color: Colors.blue,
+              fontSize: 100,
+              dotSpacing: 2,
+
+            ),
+          );
         }
-
-      ),
+      }),
     );
   }
 
@@ -369,9 +367,10 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  Future<CurrentCityDataModel> SendRequestCurrentWeather(String city_name) async {
-    var api_key = 'ee2f0336f1db6557aa22e18ea2cefbfd';
+  void SendRequestCurrentWeather(String city_name) async {
 
+    var api_key = 'ee2f0336f1db6557aa22e18ea2cefbfd';
+    try {
 
     var response = await Dio().get(
       "https://api.openweathermap.org/data/2.5/weather",
@@ -405,8 +404,23 @@ class _MyHomePageState extends State<MyHomePage> {
       json['sys']['sunrise'],
       json['sys']['sunset'],
     );
+    streamCurrentDateModel.add(data_model);
 
-    return data_model;
+    } on DioException catch (exception) {
+      final snackBar = SnackBar(
+        content: Text('error : خطا در وارد کردن نام شهر',style: TextStyle(color: Colors.white)),
+        backgroundColor: Colors.transparent,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(snackBar);
+    } catch (e) {
+      final snackBar = SnackBar(
+        content: Text('error: $e',style: TextStyle(color: Colors.white),),
+        backgroundColor: Colors.transparent,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(snackBar);
+    }
   }
 
   void sendRequest7DaysForecast(lat, lon) async {
@@ -454,12 +468,9 @@ class _MyHomePageState extends State<MyHomePage> {
       streamForecastDays.add(list);
       
     } on DioException catch (exception) {
-      print(exception.response?.statusCode);
-      print(exception.response?.statusMessage);
-      
       // تعریف snackBar
       final snackBar = SnackBar(
-        content: Text('خطا در دریافت اطلاعات: ${exception.message}'),
+        content: Text('Error: ${exception.message}'),
         backgroundColor: Colors.red,
       );
       
